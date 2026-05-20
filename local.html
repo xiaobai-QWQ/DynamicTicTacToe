@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👥 本地双人 - 动态井字棋</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-pink: #ff2d75;
+            --neon-cyan: #00f7ff;
+            --neon-purple: #b537f2;
+            --neon-green: #00ff88;
+            --neon-red: #ff4757;
+            --neon-blue: #3498ff;
+            --dark-bg: #0a0a15;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--dark-bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 30% 70%, rgba(181, 55, 242, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 70% 30%, rgba(0, 247, 255, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(255, 45, 117, 0.15) 0%, transparent 70%);
+            z-index: 0;
+        }
+
+        .grid-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 247, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 247, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                inset 0 1px 1px rgba(255, 255, 255, 0.1);
+            max-width: 1000px;
+            width: 100%;
+            display: flex;
+            gap: 40px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glow-border {
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: 32px;
+            background: linear-gradient(45deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple), var(--neon-cyan));
+            background-size: 400% 400%;
+            z-index: -1;
+            animation: gradient-border 8s ease infinite;
+            opacity: 0.5;
+        }
+
+        @keyframes gradient-border {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .left-panel {
+            flex: 0 0 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .header {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .back-btn {
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+            text-align: center;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 247, 255, 0.2);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.8rem;
+            color: white;
+            text-shadow: 0 0 30px rgba(255, 45, 117, 0.5);
+        }
+
+        .info-section, .controls, .legend {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-item {
+            margin-bottom: 16px;
+        }
+
+        .info-label {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            font-weight: 300;
+        }
+
+        .info-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .info-value.player-x {
+            color: var(--neon-red);
+            text-shadow: 0 0 20px rgba(255, 71, 87, 0.5);
+        }
+
+        .info-value.player-o {
+            color: var(--neon-blue);
+            text-shadow: 0 0 20px rgba(52, 152, 255, 0.5);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 1rem;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--neon-green) 0%, #00cc6a 100%);
+            color: var(--dark-bg);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 40px rgba(0, 255, 136, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 20px rgba(181, 55, 242, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .legend h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-cyan);
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            text-shadow: 0 0 20px rgba(0, 247, 255, 0.5);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .legend-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            margin-right: 12px;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .legend-dot.full { background: var(--neon-red); color: var(--neon-red); }
+        .legend-dot.half { background: rgba(255, 71, 87, 0.5); color: rgba(255, 71, 87, 0.5); }
+        .legend-dot.quarter { background: rgba(255, 71, 87, 0.25); color: rgba(255, 71, 87, 0.25); }
+
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 110px);
+            grid-template-rows: repeat(3, 110px);
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 0 40px rgba(0, 0, 0, 0.5),
+                inset 0 0 30px rgba(0, 247, 255, 0.05);
+            animation: board-glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes board-glow {
+            from { box-shadow: 0 0 40px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 247, 255, 0.05); }
+            to { box-shadow: 0 0 60px rgba(181, 55, 242, 0.2), inset 0 0 40px rgba(0, 247, 255, 0.1); }
+        }
+
+        .cell {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .cell:hover:not(.disabled)::before {
+            opacity: 1;
+        }
+
+        .cell:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .cell.x {
+            color: var(--neon-red);
+            text-shadow: 0 0 30px rgba(255, 71, 87, 0.8);
+            animation: piece-appear 0.3s ease-out;
+        }
+
+        .cell.o {
+            color: var(--neon-blue);
+            text-shadow: 0 0 30px rgba(52, 152, 255, 0.8);
+            animation: piece-appear 0.3s ease-out;
+        }
+
+        .cell.x.fading-1 {
+            color: rgba(255, 71, 87, 0.6);
+            text-shadow: 0 0 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .cell.x.fading-2 {
+            color: rgba(255, 71, 87, 0.3);
+            text-shadow: 0 0 8px rgba(255, 71, 87, 0.2);
+        }
+
+        .cell.o.fading-1 {
+            color: rgba(52, 152, 255, 0.6);
+            text-shadow: 0 0 15px rgba(52, 152, 255, 0.4);
+        }
+
+        .cell.o.fading-2 {
+            color: rgba(52, 152, 255, 0.3);
+            text-shadow: 0 0 8px rgba(52, 152, 255, 0.2);
+        }
+
+        .cell.win-cell {
+            background: rgba(255, 232, 71, 0.2) !important;
+            border-color: var(--neon-yellow) !important;
+            animation: win-pulse 0.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes win-pulse {
+            from { transform: scale(1); box-shadow: 0 0 20px rgba(255, 232, 71, 0.5); }
+            to { transform: scale(1.1); box-shadow: 0 0 40px rgba(255, 232, 71, 0.8); }
+        }
+
+        @keyframes piece-appear {
+            from { transform: scale(0); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .cell.disabled {
+            cursor: not-allowed;
+        }
+
+        .message {
+            text-align: center;
+            padding: 18px 36px;
+            border-radius: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            animation: message-appear 0.5s ease-out;
+        }
+
+        @keyframes message-appear {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .message.win {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2) 0%, rgba(0, 204, 106, 0.2) 100%);
+            color: var(--neon-green);
+            border: 2px solid var(--neon-green);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .message.draw {
+            background: linear-gradient(135deg, rgba(255, 232, 71, 0.2) 0%, rgba(255, 200, 0, 0.2) 100%);
+            color: var(--neon-yellow);
+            border: 2px solid var(--neon-yellow);
+            box-shadow: 0 0 30px rgba(255, 232, 71, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                padding: 20px;
+            }
+
+            .left-panel {
+                flex: none;
+            }
+
+            .board {
+                grid-template-columns: repeat(3, 90px);
+                grid-template-rows: repeat(3, 90px);
+                gap: 8px;
+            }
+
+            .cell {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+
+    <div class="container">
+        <div class="glow-border"></div>
+
+        <div class="left-panel">
+            <div class="header">
+                <a href="index.html" class="back-btn">← 返回主页</a>
+                <h1>👥 本地双人</h1>
+            </div>
+
+            <div class="info-section">
+                <div class="info-item">
+                    <div class="info-label">当前玩家</div>
+                    <div class="info-value player-x" id="currentPlayer">X</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">回合数</div>
+                    <div class="info-value" id="moveCount">0</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">棋子数</div>
+                    <div class="info-value" id="pieceCount">0</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-success" onclick="resetGame()">🔄 重新开始</button>
+                <button class="btn btn-secondary" id="undoBtn" onclick="undoMove()" disabled>↩️ 悔棋</button>
+            </div>
+
+            <div class="legend">
+                <h3>📌 棋子状态</h3>
+                <div class="legend-item">
+                    <span class="legend-dot full"></span>
+                    <span>安全</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot half"></span>
+                    <span>快消失了</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot quarter"></span>
+                    <span>下一手消失</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="board" id="board">
+                <div class="cell" data-index="0"></div>
+                <div class="cell" data-index="1"></div>
+                <div class="cell" data-index="2"></div>
+                <div class="cell" data-index="3"></div>
+                <div class="cell" data-index="4"></div>
+                <div class="cell" data-index="5"></div>
+                <div class="cell" data-index="6"></div>
+                <div class="cell" data-index="7"></div>
+                <div class="cell" data-index="8"></div>
+            </div>
+
+            <div id="message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        class LocalTicTacToe {
+            constructor() {
+                this.board = Array(9).fill(null);
+                this.pieceQueue = [];
+                this.history = [];
+                this.currentPlayer = 'X';
+                this.gameOver = false;
+                this.moveCount = 0;
+                this.init();
+            }
+
+            init() {
+                this.cells = document.querySelectorAll('.cell');
+                this.currentPlayerEl = document.getElementById('currentPlayer');
+                this.moveCountEl = document.getElementById('moveCount');
+                this.pieceCountEl = document.getElementById('pieceCount');
+                this.messageEl = document.getElementById('message');
+                this.undoBtn = document.getElementById('undoBtn');
+
+                this.cells.forEach(cell => {
+                    cell.addEventListener('click', (e) => this.handleClick(e));
+                });
+            }
+
+            handleClick(e) {
+                if (this.gameOver) return;
+                const index = parseInt(e.target.dataset.index);
+                if (this.board[index]) return;
+                this.makeMove(index);
+            }
+
+            makeMove(index) {
+                this.saveHistory();
+                this.board[index] = this.currentPlayer;
+                this.pieceQueue.push({ index, player: this.currentPlayer });
+                this.moveCount++;
+
+                if (this.pieceQueue.length > 6) {
+                    const removed = this.pieceQueue.shift();
+                    this.board[removed.index] = null;
+                }
+
+                this.render();
+
+                const winResult = this.checkWin();
+                if (winResult) {
+                    this.gameOver = true;
+                    this.highlightWinCells(winResult);
+                    this.showMessage(this.currentPlayer + ' 获胜！🎉', 'win');
+                    return;
+                }
+
+                if (this.isBoardFull()) {
+                    this.gameOver = true;
+                    this.showMessage('平局！🤝', 'draw');
+                    return;
+                }
+
+                this.switchPlayer();
+            }
+
+            switchPlayer() {
+                this.currentPlayer = this.currentPlayer === 'X' ? 'O' : 'X';
+                this.currentPlayerEl.textContent = this.currentPlayer;
+                this.currentPlayerEl.className = 'info-value player-' + this.currentPlayer.toLowerCase();
+            }
+
+            checkWin() {
+                const patterns = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                    [0, 4, 8], [2, 4, 6]
+                ];
+                for (const p of patterns) {
+                    const [a, b, c] = p;
+                    if (this.board[a] && this.board[a] === this.board[b] && this.board[a] === this.board[c]) {
+                        return p;
+                    }
+                }
+                return null;
+            }
+
+            highlightWinCells(pattern) {
+                pattern.forEach(index => {
+                    this.cells[index].classList.add('win-cell');
+                });
+            }
+
+            isBoardFull() {
+                return this.board.every(cell => cell !== null);
+            }
+
+            render() {
+                this.cells.forEach((cell, index) => {
+                    cell.textContent = this.board[index] || '';
+                    cell.className = 'cell';
+                    if (this.gameOver) cell.classList.add('disabled');
+                    if (this.board[index]) {
+                        cell.classList.add(this.board[index].toLowerCase());
+                    }
+                });
+
+                this.updateFading();
+                this.moveCountEl.textContent = this.moveCount;
+                this.pieceCountEl.textContent = this.pieceQueue.length;
+                this.undoBtn.disabled = this.history.length === 0 || this.gameOver;
+            }
+
+            updateFading() {
+                const queueLength = this.pieceQueue.length;
+                this.pieceQueue.forEach((piece, i) => {
+                    const cell = this.cells[piece.index];
+                    cell.classList.remove('fading-1', 'fading-2');
+                    if (queueLength >= 5) {
+                        if (i === 0) cell.classList.add('fading-2');
+                        else if (i === 1) cell.classList.add('fading-1');
+                    }
+                });
+            }
+
+            saveHistory() {
+                if (this.history.length >= 3) this.history.shift();
+                this.history.push({
+                    board: [...this.board],
+                    pieceQueue: [...this.pieceQueue],
+                    currentPlayer: this.currentPlayer,
+                    moveCount: this.moveCount
+                });
+            }
+
+            undoMove() {
+                if (this.history.length === 0 || this.gameOver) return;
+                const prev = this.history.pop();
+                this.board = prev.board;
+                this.pieceQueue = prev.pieceQueue;
+                this.currentPlayer = prev.currentPlayer;
+                this.moveCount = prev.moveCount;
+                this.gameOver = false;
+                this.hideMessage();
+                this.currentPlayerEl.textContent = this.currentPlayer;
+                this.currentPlayerEl.className = 'info-value player-' + this.currentPlayer.toLowerCase();
+                this.render();
+            }
+
+            showMessage(text, type) {
+                this.messageEl.textContent = text;
+                this.messageEl.style.display = 'block';
+                this.messageEl.className = 'message ' + type;
+            }
+
+            hideMessage() {
+                this.messageEl.style.display = 'none';
+            }
+
+            reset() {
+                this.board = Array(9).fill(null);
+                this.pieceQueue = [];
+                this.history = [];
+                this.currentPlayer = 'X';
+                this.gameOver = false;
+                this.moveCount = 0;
+                this.hideMessage();
+                this.currentPlayerEl.textContent = 'X';
+                this.currentPlayerEl.className = 'info-value player-x';
+                this.render();
+            }
+        }
+
+        const game = new LocalTicTacToe();
+        function resetGame() { game.reset(); }
+        function undoMove() { game.undoMove(); }
+    </script>
+</body>
+</html>

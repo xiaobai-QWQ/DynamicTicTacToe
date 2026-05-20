@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动态井字棋 - 专注力训练</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .info-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .info-label {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .current-player {
+            font-size: 1.5rem;
+        }
+
+        .player-x {
+            color: #e74c3c;
+        }
+
+        .player-o {
+            color: #3498db;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 120px);
+            gap: 8px;
+            margin: 30px auto;
+            width: fit-content;
+            background: #333;
+            padding: 8px;
+            border-radius: 10px;
+        }
+
+        .cell {
+            background: #fff;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .cell:hover {
+            background: #f0f0f0;
+        }
+
+        .cell.x {
+            color: #e74c3c;
+        }
+
+        .cell.o {
+            color: #3498db;
+        }
+
+        .cell.x.fading-1 {
+            color: #f1948a;
+        }
+
+        .cell.x.fading-2 {
+            color: #fadbd8;
+        }
+
+        .cell.o.fading-1 {
+            color: #85c1e9;
+        }
+
+        .cell.o.fading-2 {
+            color: #d4e6f1;
+        }
+
+        .legend {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .legend h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .legend-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .legend-dot.full {
+            background: #e74c3c;
+        }
+
+        .legend-dot.full::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #3498db;
+            border-radius: 50%;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .legend-dot.half {
+            background: #f1948a;
+        }
+
+        .legend-dot.half::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #85c1e9;
+            border-radius: 50%;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .legend-dot.quarter {
+            background: #fadbd8;
+        }
+
+        .legend-dot.quarter::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #d4e6f1;
+            border-radius: 50%;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .message {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .message.win {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .message.draw {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .rules {
+            margin-top: 25px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #1976d2;
+        }
+
+        .rules h4 {
+            margin-bottom: 10px;
+        }
+
+        .rules ul {
+            padding-left: 20px;
+        }
+
+        .rules li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 动态井字棋</h1>
+        <p class="subtitle">培养孩子专注力的趣味游戏</p>
+
+        <div class="game-info">
+            <div class="info-item">
+                <div class="info-label">当前玩家</div>
+                <div class="info-value current-player player-x" id="currentPlayer">X</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">回合数</div>
+                <div class="info-value" id="moveCount">0</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">棋子数</div>
+                <div class="info-value" id="pieceCount">0</div>
+            </div>
+        </div>
+
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div id="message" style="display: none;"></div>
+
+        <button class="btn" id="resetBtn">🔄 重新开始</button>
+
+        <div class="legend">
+            <h3>📌 视觉提示</h3>
+            <div class="legend-item">
+                <span class="legend-dot full"></span>
+                <span>X: 深红色 / O: 深蓝色 - 安全</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot half"></span>
+                <span>X: 浅红色 / O: 浅蓝色 - 快消失了</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot quarter"></span>
+                <span>X: 淡红色 / O: 淡蓝色 - 下一手就消失</span>
+            </div>
+        </div>
+
+        <div class="rules">
+            <h4>📖 游戏规则</h4>
+            <ul>
+                <li>经典 3x3 棋盘，X 和 O 轮流落子</li>
+                <li>棋盘上最多保留 6 颗棋子</li>
+                <li>当落第 7 颗子时，最早落的那颗消失</li>
+                <li>快消失的棋子会颜色变弱</li>
+                <li>连成一线即获胜！</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        class DynamicTicTacToe {
+            constructor() {
+                this.board = Array(9).fill(null);
+                this.pieceQueue = [];
+                this.currentPlayer = 'X';
+                this.gameOver = false;
+                this.moveCount = 0;
+                this.init();
+            }
+
+            init() {
+                this.cells = document.querySelectorAll('.cell');
+                this.currentPlayerEl = document.getElementById('currentPlayer');
+                this.moveCountEl = document.getElementById('moveCount');
+                this.pieceCountEl = document.getElementById('pieceCount');
+                this.messageEl = document.getElementById('message');
+                this.resetBtn = document.getElementById('resetBtn');
+
+                this.cells.forEach(cell => {
+                    cell.addEventListener('click', (e) => this.handleClick(e));
+                });
+                this.resetBtn.addEventListener('click', () => this.reset());
+            }
+
+            handleClick(e) {
+                if (this.gameOver) return;
+
+                const index = parseInt(e.target.dataset.index);
+                if (this.board[index]) return;
+
+                this.makeMove(index);
+            }
+
+            makeMove(index) {
+                this.board[index] = this.currentPlayer;
+                this.pieceQueue.push({ index, player: this.currentPlayer });
+                this.moveCount++;
+
+                if (this.pieceQueue.length > 6) {
+                    const removed = this.pieceQueue.shift();
+                    this.board[removed.index] = null;
+                }
+
+                this.render();
+
+                if (this.checkWin()) {
+                    this.gameOver = true;
+                    this.showMessage(this.currentPlayer + ' 获胜！🎉', 'win');
+                    return;
+                }
+
+                this.switchPlayer();
+            }
+
+            switchPlayer() {
+                this.currentPlayer = this.currentPlayer === 'X' ? 'O' : 'X';
+                this.currentPlayerEl.textContent = this.currentPlayer;
+                this.currentPlayerEl.className = 'info-value current-player player-' + this.currentPlayer.toLowerCase();
+            }
+
+            checkWin() {
+                const winPatterns = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                    [0, 4, 8], [2, 4, 6]
+                ];
+
+                for (const pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    if (this.board[a] && this.board[a] === this.board[b] && this.board[a] === this.board[c]) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            render() {
+                this.cells.forEach((cell, index) => {
+                    cell.textContent = this.board[index] || '';
+                    cell.className = 'cell';
+                    if (this.board[index]) {
+                        cell.classList.add(this.board[index].toLowerCase());
+                    }
+                });
+
+                this.updateFading();
+
+                this.moveCountEl.textContent = this.moveCount;
+                this.pieceCountEl.textContent = this.pieceQueue.length;
+            }
+
+            updateFading() {
+                const queueLength = this.pieceQueue.length;
+                this.pieceQueue.forEach((piece, i) => {
+                    const cell = this.cells[piece.index];
+                    cell.classList.remove('fading-1', 'fading-2');
+                    
+                    if (queueLength >= 5) {
+                        if (i === 0) {
+                            cell.classList.add('fading-2');
+                        } else if (i === 1) {
+                            cell.classList.add('fading-1');
+                        }
+                    }
+                });
+            }
+
+            showMessage(text, type) {
+                this.messageEl.textContent = text;
+                this.messageEl.style.display = 'block';
+                this.messageEl.className = 'message ' + type;
+            }
+
+            reset() {
+                this.board = Array(9).fill(null);
+                this.pieceQueue = [];
+                this.currentPlayer = 'X';
+                this.gameOver = false;
+                this.moveCount = 0;
+                this.messageEl.style.display = 'none';
+                this.currentPlayerEl.textContent = 'X';
+                this.currentPlayerEl.className = 'info-value current-player player-x';
+                this.render();
+            }
+        }
+
+        const game = new DynamicTicTacToe();
+    </script>
+</body>
+</html>

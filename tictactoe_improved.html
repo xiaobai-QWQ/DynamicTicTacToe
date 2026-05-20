@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 动态井字棋 - 增强版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        .game-mode {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 8px 16px;
+            margin: 0 5px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .mode-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .difficulty-select {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-select label {
+            color: #666;
+            margin-right: 10px;
+        }
+
+        .difficulty-select select {
+            padding: 6px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .info-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .info-label {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .current-player {
+            font-size: 1.5rem;
+        }
+
+        .player-x {
+            color: #e74c3c;
+        }
+
+        .player-o {
+            color: #3498db;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 120px);
+            gap: 8px;
+            margin: 30px auto;
+            width: fit-content;
+            background: #333;
+            padding: 8px;
+            border-radius: 10px;
+        }
+
+        .cell {
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .cell:hover:not(.disabled) {
+            background: #f0f0f0;
+            transform: scale(1.05);
+        }
+
+        .cell.win-cell {
+            background: #ffeaa7 !important;
+            animation: pulse 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        .cell.x {
+            color: #e74c3c;
+        }
+
+        .cell.o {
+            color: #3498db;
+        }
+
+        .cell.x.fading-1 {
+            color: #f1948a;
+        }
+
+        .cell.x.fading-2 {
+            color: #fadbd8;
+        }
+
+        .cell.o.fading-1 {
+            color: #85c1e9;
+        }
+
+        .cell.o.fading-2 {
+            color: #d4e6f1;
+        }
+
+        .cell.disabled {
+            cursor: not-allowed;
+        }
+
+        .message {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .message.win {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .message.draw {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            font-size: 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn.secondary {
+            background: #6c757d;
+        }
+
+        .btn.success {
+            background: #27ae60;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .legend {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .legend h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #555;
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .legend-item .legend-dot {
+            position: absolute;
+            left: 0;
+        }
+
+        .legend-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .legend-dot.full {
+            background: #e74c3c;
+        }
+
+        .legend-dot.full::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #3498db;
+            border-radius: 50%;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .legend-dot.half {
+            background: #f1948a;
+        }
+
+        .legend-dot.half::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #85c1e9;
+            border-radius: 50%;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .legend-dot.quarter {
+            background: #fadbd8;
+        }
+
+        .legend-dot.quarter::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #d4e6f1;
+            border-radius: 50%;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stats h4 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+
+        .rules {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #1976d2;
+        }
+
+        .rules h4 {
+            margin-bottom: 10px;
+        }
+
+        .rules ul {
+            padding-left: 20px;
+        }
+
+        .rules li {
+            margin-bottom: 5px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .cell.new-piece {
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 动态井字棋</h1>
+        <p class="subtitle">增强版 - 带AI和悔棋功能</p>
+
+        <div class="game-mode">
+            <button class="mode-btn active" id="pvp-btn" onclick="setGameMode('pvp')">👥 双人对战</button>
+            <button class="mode-btn" id="pvc-btn" onclick="setGameMode('pvc')">🤖 人机对战</button>
+        </div>
+
+        <div class="difficulty-select" id="difficulty-container" style="display: none;">
+            <label>难度：</label>
+            <select id="difficulty" onchange="setDifficulty()">
+                <option value="easy">简单</option>
+                <option value="medium" selected>中等</option>
+                <option value="hard">困难</option>
+            </select>
+        </div>
+
+        <div class="game-info">
+            <div class="info-item">
+                <div class="info-label">当前玩家</div>
+                <div class="info-value current-player player-x" id="currentPlayer">X</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">回合数</div>
+                <div class="info-value" id="moveCount">0</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">棋子数</div>
+                <div class="info-value" id="pieceCount">0</div>
+            </div>
+        </div>
+
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div id="message" style="display: none;"></div>
+
+        <div class="game-controls">
+            <button class="btn success" id="resetBtn" onclick="resetGame()">🔄 重新开始</button>
+            <button class="btn secondary" id="undoBtn" onclick="undoMove()" disabled>↩️ 悔棋</button>
+        </div>
+
+        <div class="stats">
+            <h4>📊 游戏统计</h4>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">X 胜利</div>
+                    <div class="stat-value" id="x-wins">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">平局</div>
+                    <div class="stat-value" id="draws">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">O 胜利</div>
+                    <div class="stat-value" id="o-wins">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <h3>📌 视觉提示</h3>
+            <div class="legend-item">
+                <span class="legend-dot full"></span>
+                <span>X: 深红色 / O: 深蓝色 - 安全</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot half"></span>
+                <span>X: 浅红色 / O: 浅蓝色 - 快消失了</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot quarter"></span>
+                <span>X: 淡红色 / O: 淡蓝色 - 下一手就消失</span>
+            </div>
+        </div>
+
+        <div class="rules">
+            <h4>📖 游戏规则</h4>
+            <ul>
+                <li>经典 3x3 棋盘，X 和 O 轮流落子</li>
+                <li>棋盘上最多保留 6 颗棋子</li>
+                <li>当落第 7 颗子时，最早落的那颗消失</li>
+                <li>快消失的棋子会颜色变弱</li>
+                <li>连成一条线即获胜！</li>
+                <li>悔棋最多可悔 3 步</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        class DynamicTicTacToe {
+            constructor() {
+                this.gameMode = 'pvp';
+                this.difficulty = 'medium';
+                this.board = Array(9).fill(null);
+                this.pieceQueue = [];
+                this.history = [];
+                this.currentPlayer = 'X';
+                this.gameOver = false;
+                this.moveCount = 0;
+                this.stats = this.loadStats();
+                this.init();
+                this.updateStatsDisplay();
+            }
+
+            init() {
+                this.cells = document.querySelectorAll('.cell');
+                this.currentPlayerEl = document.getElementById('currentPlayer');
+                this.moveCountEl = document.getElementById('moveCount');
+                this.pieceCountEl = document.getElementById('pieceCount');
+                this.messageEl = document.getElementById('message');
+                this.undoBtn = document.getElementById('undoBtn');
+
+                this.cells.forEach(cell => {
+                    cell.addEventListener('click', (e) => this.handleClick(e));
+                });
+            }
+
+            setGameMode(mode) {
+                this.gameMode = mode;
+                document.getElementById('pvp-btn').classList.toggle('active', mode === 'pvp');
+                document.getElementById('pvc-btn').classList.toggle('active', mode === 'pvc');
+                document.getElementById('difficulty-container').style.display = mode === 'pvc' ? 'block' : 'none';
+                this.reset();
+            }
+
+            setDifficulty(level) {
+                this.difficulty = level;
+                this.reset();
+            }
+
+            handleClick(e) {
+                if (this.gameOver) return;
+                if (this.gameMode === 'pvc' && this.currentPlayer === 'O') return;
+
+                const index = parseInt(e.target.dataset.index);
+                if (this.board[index]) return;
+
+                this.makeMove(index);
+            }
+
+            makeMove(index) {
+                this.saveHistory();
+                this.board[index] = this.currentPlayer;
+                this.pieceQueue.push({ index, player: this.currentPlayer });
+                this.moveCount++;
+
+                if (this.pieceQueue.length > 6) {
+                    const removed = this.pieceQueue.shift();
+                    this.board[removed.index] = null;
+                }
+
+                this.render(true);
+
+                const winResult = this.checkWin();
+                if (winResult) {
+                    this.gameOver = true;
+                    this.highlightWinCells(winResult);
+                    this.updateStats(this.currentPlayer);
+                    this.showMessage(this.currentPlayer + ' 获胜！🎉', 'win');
+                    return;
+                }
+
+                if (this.isBoardFull() && !winResult) {
+                    this.gameOver = true;
+                    this.updateStats('draw');
+                    this.showMessage('平局！🤝', 'draw');
+                    return;
+                }
+
+                this.switchPlayer();
+
+                if (this.gameMode === 'pvc' && this.currentPlayer === 'O' && !this.gameOver) {
+                    setTimeout(() => this.aiMove(), 500);
+                }
+            }
+
+            aiMove() {
+                let move;
+                if (this.difficulty === 'easy') {
+                    move = this.getRandomMove();
+                } else if (this.difficulty === 'medium') {
+                    move = Math.random() > 0.5 ? this.getBestMove() : this.getRandomMove();
+                } else {
+                    move = this.getBestMove();
+                }
+
+                if (move !== null) {
+                    this.makeMove(move);
+                }
+            }
+
+            getRandomMove() {
+                const emptyCells = [];
+                for (let i = 0; i < 9; i++) {
+                    if (!this.board[i]) emptyCells.push(i);
+                }
+                return emptyCells.length > 0 ? emptyCells[Math.floor(Math.random() * emptyCells.length)] : null;
+            }
+
+            getBestMove() {
+                const winPatterns = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                    [0, 4, 8], [2, 4, 6]
+                ];
+
+                for (const pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    if (this.board[a] === 'O' && this.board[b] === 'O' && !this.board[c]) return c;
+                    if (this.board[a] === 'O' && this.board[c] === 'O' && !this.board[b]) return b;
+                    if (this.board[b] === 'O' && this.board[c] === 'O' && !this.board[a]) return a;
+                }
+
+                for (const pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    if (this.board[a] === 'X' && this.board[b] === 'X' && !this.board[c]) return c;
+                    if (this.board[a] === 'X' && this.board[c] === 'X' && !this.board[b]) return b;
+                    if (this.board[b] === 'X' && this.board[c] === 'X' && !this.board[a]) return a;
+                }
+
+                if (!this.board[4]) return 4;
+
+                const corners = [0, 2, 6, 8].filter(i => !this.board[i]);
+                if (corners.length > 0) return corners[Math.floor(Math.random() * corners.length)];
+
+                return this.getRandomMove();
+            }
+
+            switchPlayer() {
+                this.currentPlayer = this.currentPlayer === 'X' ? 'O' : 'X';
+                this.currentPlayerEl.textContent = this.currentPlayer;
+                this.currentPlayerEl.className = 'info-value current-player player-' + this.currentPlayer.toLowerCase();
+            }
+
+            checkWin() {
+                const winPatterns = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                    [0, 4, 8], [2, 4, 6]
+                ];
+
+                for (const pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    if (this.board[a] && this.board[a] === this.board[b] && this.board[a] === this.board[c]) {
+                        return pattern;
+                    }
+                }
+                return null;
+            }
+
+            highlightWinCells(pattern) {
+                pattern.forEach(index => {
+                    this.cells[index].classList.add('win-cell');
+                });
+            }
+
+            isBoardFull() {
+                return this.board.every(cell => cell !== null);
+            }
+
+            render(isNewMove = false) {
+                this.cells.forEach((cell, index) => {
+                    cell.textContent = this.board[index] || '';
+                    cell.className = 'cell';
+                    if (this.gameOver) cell.classList.add('disabled');
+                    if (this.board[index]) {
+                        cell.classList.add(this.board[index].toLowerCase());
+                    }
+                });
+
+                this.updateFading();
+
+                if (isNewMove && this.pieceQueue.length > 0) {
+                    const lastPiece = this.pieceQueue[this.pieceQueue.length - 1];
+                    this.cells[lastPiece.index].classList.add('new-piece');
+                }
+
+                this.moveCountEl.textContent = this.moveCount;
+                this.pieceCountEl.textContent = this.pieceQueue.length;
+                this.undoBtn.disabled = this.history.length === 0 || this.gameOver;
+            }
+
+            updateFading() {
+                const queueLength = this.pieceQueue.length;
+                this.pieceQueue.forEach((piece, i) => {
+                    const cell = this.cells[piece.index];
+                    cell.classList.remove('fading-1', 'fading-2');
+                    
+                    if (queueLength >= 5) {
+                        if (i === 0) {
+                            cell.classList.add('fading-2');
+                        } else if (i === 1) {
+                            cell.classList.add('fading-1');
+                        }
+                    }
+                });
+            }
+
+            saveHistory() {
+                if (this.history.length >= 3) {
+                    this.history.shift();
+                }
+                this.history.push({
+                    board: [...this.board],
+                    pieceQueue: [...this.pieceQueue],
+                    currentPlayer: this.currentPlayer,
+                    moveCount: this.moveCount
+                });
+            }
+
+            undoMove() {
+                if (this.history.length === 0 || this.gameOver) return;
+
+                const prevState = this.history.pop();
+                this.board = prevState.board;
+                this.pieceQueue = prevState.pieceQueue;
+                this.currentPlayer = prevState.currentPlayer;
+                this.moveCount = prevState.moveCount;
+                this.gameOver = false;
+
+                this.hideMessage();
+                this.currentPlayerEl.textContent = this.currentPlayer;
+                this.currentPlayerEl.className = 'info-value current-player player-' + this.currentPlayer.toLowerCase();
+                this.render();
+            }
+
+            showMessage(text, type) {
+                this.messageEl.textContent = text;
+                this.messageEl.style.display = 'block';
+                this.messageEl.className = 'message ' + type;
+            }
+
+            hideMessage() {
+                this.messageEl.style.display = 'none';
+            }
+
+            reset() {
+                this.board = Array(9).fill(null);
+                this.pieceQueue = [];
+                this.history = [];
+                this.currentPlayer = 'X';
+                this.gameOver = false;
+                this.moveCount = 0;
+                this.hideMessage();
+                this.currentPlayerEl.textContent = 'X';
+                this.currentPlayerEl.className = 'info-value current-player player-x';
+                this.render();
+            }
+
+            loadStats() {
+                const saved = localStorage.getItem('tictactoeStats');
+                return saved ? JSON.parse(saved) : { xWins: 0, oWins: 0, draws: 0 };
+            }
+
+            saveStats() {
+                localStorage.setItem('tictactoeStats', JSON.stringify(this.stats));
+            }
+
+            updateStats(result) {
+                if (result === 'X') this.stats.xWins++;
+                else if (result === 'O') this.stats.oWins++;
+                else this.stats.draws++;
+                this.saveStats();
+                this.updateStatsDisplay();
+            }
+
+            updateStatsDisplay() {
+                document.getElementById('x-wins').textContent = this.stats.xWins;
+                document.getElementById('o-wins').textContent = this.stats.oWins;
+                document.getElementById('draws').textContent = this.stats.draws;
+            }
+        }
+
+        let game;
+        
+        function initGame() {
+            game = new DynamicTicTacToe();
+        }
+
+        function setGameMode(mode) {
+            game.setGameMode(mode);
+        }
+
+        function setDifficulty() {
+            const difficulty = document.getElementById('difficulty').value;
+            game.setDifficulty(difficulty);
+        }
+
+        function resetGame() {
+            game.reset();
+        }
+
+        function undoMove() {
+            game.undoMove();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
